@@ -1,0 +1,61 @@
+# Part-Time Job Finder - COMP 8547 Group 1
+# Secrets come from environment variables only (never commit real values):
+#   JWT_SECRET    at least 32 characters; if missing a random one is made at start-up (tokens end on restart)
+#   MONGODB_URI   used by the "mongo" profile, e.g. mongodb://localhost:27017/jobfinder
+#   ADMIN_EMAILS  comma-separated emails that get the ADMIN role when they register
+spring:
+  application:
+    name: part-time-job-finder
+  profiles:
+    default: embedded
+  data:
+    mongodb:
+      database: jobfinder
+      auto-index-creation: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    lifetime-minutes: 240
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
+  admin-emails: ${ADMIN_EMAILS:}
+  import-dataset-on-start: true
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: embedded
+app:
+  embedded:
+    file: ${EMBEDDED_DB_FILE:data/jobfinder.mv}
+  # Local demo only: registering with this address gives the admin pages. Override with ADMIN_EMAILS.
+  admin-emails: ${ADMIN_EMAILS:admin@jobfinder.local}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: mongo
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/jobfinder}

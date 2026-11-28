@@ -1,0 +1,12 @@
+app:
+  embedded:
+    file: ""
+  admin-emails: admin@test.local
+  email:
+    check-domain: false   # tests use made-up domains; no DNS lookups in tests
+  crawl-import-dir: target/test-crawl-import   # tests must never consume the real crawl-output folder
+  jwt:
+    secret: test-secret-only-for-unit-tests-0123456789abcdef
+logging:
+  level:
+    root: WARN

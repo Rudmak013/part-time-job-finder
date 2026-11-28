@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Back end (JobFinderApplication)",
+      "request": "launch",
+      "mainClass": "com.jobfinder.JobFinderApplication",
+      "projectName": "part-time-job-finder",
+      "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "type": "node-terminal",
+      "name": "Front end (npm run dev)",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/frontend"
+    }
+  ],
+  "compounds": [
+    { "name": "Whole app", "configurations": ["Back end (JobFinderApplication)", "Front end (npm run dev)"] }
+  ]
+}

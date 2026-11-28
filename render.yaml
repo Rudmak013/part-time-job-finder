@@ -1,0 +1,20 @@
+# Render blueprint: back end only (the front end goes on Vercel).
+# Secrets are NOT stored here: Render asks for each "sync: false" value when the blueprint is created.
+services:
+  - type: web
+    name: part-time-job-finder-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: ohio
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false        # Atlas connection string, e.g. mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/jobfinder
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false        # the Vercel address, e.g. https://part-time-job-finder.vercel.app
+      - key: ADMIN_EMAILS
+        sync: false        # your email, to get the Admin page

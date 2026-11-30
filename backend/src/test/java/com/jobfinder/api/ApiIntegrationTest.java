@@ -73,7 +73,11 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/health")).andExpect(jsonPath("$.jobsIndexed").value(greaterThan(100)));
         mvc.perform(get("/api/jobs").param("q", "barista"))
                 .andExpect(jsonPath("$.total").value(greaterThan(0)))
-                .andExpect(jsonPath("$.results[0].occurrences.barista").value(greaterThan(0)));
+                .andExpect(jsonPath("$.results[0].occurrences.barista").value(greaterThan(0)))
+                // the "How this search worked" panel: every step reports what it did for this query
+                .andExpect(jsonPath("$.pipeline.queryPassedRegex").value(true))
+                .andExpect(jsonPath("$.pipeline.postings.barista").value(greaterThan(0)))
+                .andExpect(jsonPath("$.pipeline.indexedWords").value(greaterThan(0)));
         mvc.perform(get("/api/jobs").param("q", "cashier").param("mode", "all").param("sort", "title"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.sort").value("title"));
     }

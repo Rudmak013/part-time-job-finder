@@ -29,7 +29,8 @@ export default function SavedPage() {
     <div className="stack">
       <div className="page-head"><div><h1>Saved jobs</h1><p className="muted">Jobs you bookmarked to come back to.</p></div></div>
       <ErrorBox error={error} />
-      {items?.length === 0 && <div className="empty">Nothing saved yet. Open a job and press ☆ Save.</div>}
+      {items?.length === 0 && <div className="empty">Nothing saved yet. Open a job and press the heart button.</div>}
+      <div className="job-grid">
       {items?.map((s) => s.job ? (
         <JobCard key={s.jobId} job={s.job}>
           <div className="row tiny"><span className="muted">Saved {new Date(s.savedAt).toLocaleDateString()}</span>
@@ -38,6 +39,7 @@ export default function SavedPage() {
       ) : (
         <div key={s.jobId} className="card muted">This job is no longer listed. <button className="link-btn" onClick={() => remove(s.jobId)}>Remove</button></div>
       ))}
+      </div>
     </div>
   );
 }

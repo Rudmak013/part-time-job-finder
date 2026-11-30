@@ -78,11 +78,13 @@ export default function ProfilePage() {
               : "Set some preferences on the right to get recommendations."}
           </div>
         )}
+        <div className="job-grid">
         {recs?.map((r) => (
           <JobCard key={r.job.id} job={r.job}>
             <div className="score">Match {r.score}: {r.reasons.join(" · ")}</div>
           </JobCard>
         ))}
+        </div>
       </section>
       <aside className="stack">
         <form className="card" onSubmit={save}>

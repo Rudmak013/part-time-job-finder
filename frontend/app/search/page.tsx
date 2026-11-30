@@ -2,11 +2,11 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { API_URL, api, qs } from "@/lib/api";
-import type { SearchResponse, TopSearch } from "@/lib/types";
+import type { CompletionItem, SearchResponse, TopSearch } from "@/lib/types";
 import SearchBox from "@/components/SearchBox";
 import JobCard from "@/components/JobCard";
-import JobDetail from "@/components/JobDetail";
 import ErrorBox from "@/components/ErrorBox";
+import HowItWorked from "@/components/HowItWorked";
 
 type Facet = "company" | "city" | "category" | "jobType";
 interface Filters { companies: Record<string, number>; cities: Record<string, number>; categories: Record<string, number>; jobTypes: Record<string, number>; sorts: string[] }
@@ -24,6 +24,7 @@ function SearchPage() {
   const [data, setData] = useState<SearchResponse | null>(null);
   const [filters, setFilters] = useState<Filters | null>(null);
   const [top, setTop] = useState<TopSearch[]>([]);
+  const [completions, setCompletions] = useState<{ prefix: string; items: CompletionItem[] } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
 
@@ -31,14 +32,12 @@ function SearchPage() {
     q: get("q"), company: get("company"), city: get("city"), jobType: get("jobType"),
     category: get("category"), sort: get("sort"), page: get("page"),
   };
-  const selected = get("job");
 
   const update = useCallback((changes: Record<string, string>) => {
     const next = new URLSearchParams(params.toString());
     Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
-    if (!("page" in changes) && !("job" in changes)) next.delete("page");
-    if (!("job" in changes)) next.delete("job");
-    router.push(`/search?${next.toString()}`, { scroll: !("job" in changes) });
+    if (!("page" in changes)) next.delete("page");
+    router.push(`/search?${next.toString()}`);
   }, [params, router]);
 
   useEffect(() => {
@@ -50,8 +49,20 @@ function SearchPage() {
     setWhere(params.get("city") || "");
     setLoading(true);
     setError(null);
-    api<SearchResponse>(`/api/jobs?${qs({ ...current, size: 20 })}`)
-      .then(setData)
+    api<SearchResponse>(`/api/jobs?${qs({ ...current, size: 24 })}`)
+      .then((r) => {
+        setData(r);
+        // Word completion for the first search word, so the panel can show what the search box offers while typing.
+        const first = r.terms[0];
+        if (first && first.length >= 2) {
+          const prefix = first.slice(0, Math.min(3, first.length));
+          api<CompletionItem[]>(`/api/search/suggestions?${qs({ q: prefix, k: 5 })}`)
+            .then((items) => setCompletions({ prefix, items }))
+            .catch(() => setCompletions(null));
+        } else {
+          setCompletions(null);
+        }
+      })
       .catch(setError)
       .finally(() => setLoading(false));
     api<TopSearch[]>("/api/search/top?limit=8").then(setTop).catch(() => {});
@@ -85,7 +96,7 @@ function SearchPage() {
   const pages = data ? Math.ceil(data.total / data.size) : 0;
   const activeFilters = (Object.keys(FILTER_LABELS) as Facet[]).filter((k) => current[k]).map((k) => `${FILTER_LABELS[k]}: ${current[k]}`);
   const anyFilter = !!(current.company || current.city || current.category || current.jobType);
-  const shownId = selected || data?.results[0]?.job.id || "";
+  const countWords = data?.terms.join(" ") || "";
 
   return (
     <>
@@ -105,89 +116,87 @@ function SearchPage() {
       </div>
 
       <div className="results">
-        <section>
-          <ErrorBox error={error} />
-          {data && (
-            <div className="result-bar">
-              <span className="muted">
-                {data.query ? <><b style={{ color: "var(--text-strong)" }}>{data.phrase ? `"${data.terms.join(" ")}"` : data.query}</b> jobs</> : "Jobs"}
-                {current.city && <> in <b style={{ color: "var(--text-strong)" }}>{current.city}</b></>}
-                {" · "}{data.total} result{data.total === 1 ? "" : "s"}
-              </span>
-              <span className="row">
-                <label className="row" style={{ flexDirection: "row", fontWeight: 400, fontSize: ".85rem", color: "var(--muted)" }}>
-                  Sort by
-                  <select aria-label="Sort" value={current.sort || "relevance"} onChange={(e) => update({ sort: e.target.value === "relevance" ? "" : e.target.value })}>
-                    {(filters?.sorts || Object.keys(SORT_LABELS)).map((s) => <option key={s} value={s}>{SORT_LABELS[s] || s}</option>)}
-                  </select>
-                </label>
-                <a className="btn ghost small" href={`${API_URL}/api/jobs/export?${qs(current)}`}>Export CSV</a>
-              </span>
-            </div>
-          )}
+        <ErrorBox error={error} />
 
-          {data?.didYouMean && (
-            <div className="notice">
-              Did you mean <button className="link-btn" onClick={() => update({ q: data.didYouMean! })}>{data.didYouMean}</button>
-              {data.didYouMeanResults != null && <span className="muted"> ({data.didYouMeanResults} jobs)</span>}?
-            </div>
-          )}
+        {data?.didYouMean && (
+          <div className="notice">
+            Did you mean <button className="link-btn" onClick={() => update({ q: data.didYouMean! })}>{data.didYouMean}</button>
+            {data.didYouMeanResults != null && <span className="muted"> ({data.didYouMeanResults} jobs)</span>}?
+          </div>
+        )}
 
-          {loading && !data && <p className="muted">Loading…</p>}
-          {data && data.results.length === 0 && !data.didYouMean && (
-            <div className="empty">
-              <p style={{ margin: "0 0 .6rem" }}><b>No jobs matched{data.query ? <> &quot;{data.query}&quot;</> : null}.</b></p>
-              {activeFilters.length > 0 ? (
-                <>
-                  <p style={{ margin: "0 0 .8rem" }}>Active filters: {activeFilters.join(", ")}</p>
-                  {data.relaxations?.length > 0 && (
-                    <div className="chips relax">
-                      {data.relaxations.map((r) => (
-                        <button key={r.filter} className="btn ghost small" onClick={() => update({ [r.filter]: "" })}>
-                          Remove {FILTER_LABELS[r.filter]}: {r.value} ({r.total} job{r.total === 1 ? "" : "s"})
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button className="btn small" onClick={() => update({ company: "", city: "", category: "", jobType: "" })}>Clear filters</button>
-                </>
-              ) : <p style={{ margin: 0 }}>Check the spelling or try a broader word, for example &quot;cashier&quot;.</p>}
-            </div>
-          )}
+        {data && data.query && <HowItWorked data={data} completions={completions} />}
 
-          {data?.results.map((h) => (
-            <JobCard key={h.job.id} job={h.job} selected={h.job.id === shownId} onSelect={(id) => update({ job: id })}>
+        {data && (
+          <div className="result-bar">
+            <span className="muted">
+              {data.query ? <><b style={{ color: "var(--text-strong)" }}>{data.phrase ? `"${data.terms.join(" ")}"` : data.query}</b> jobs</> : "Jobs"}
+              {current.city && <> in <b style={{ color: "var(--text-strong)" }}>{current.city}</b></>}
+              {" · "}{data.total} result{data.total === 1 ? "" : "s"}
+            </span>
+            <span className="row">
+              <label className="row" style={{ flexDirection: "row", fontWeight: 400, fontSize: ".85rem", color: "var(--muted)" }}>
+                Sort by
+                <select aria-label="Sort" value={current.sort || "relevance"} onChange={(e) => update({ sort: e.target.value === "relevance" ? "" : e.target.value })}>
+                  {(filters?.sorts || Object.keys(SORT_LABELS)).map((s) => <option key={s} value={s}>{SORT_LABELS[s] || s}</option>)}
+                </select>
+              </label>
+              <a className="btn ghost small" href={`${API_URL}/api/jobs/export?${qs(current)}`}>Export CSV</a>
+            </span>
+          </div>
+        )}
+
+        {loading && !data && <p className="muted">Loading…</p>}
+        {data && data.results.length === 0 && !data.didYouMean && (
+          <div className="empty">
+            <p style={{ margin: "0 0 .6rem" }}><b>No jobs matched{data.query ? <> &quot;{data.query}&quot;</> : null}.</b></p>
+            {activeFilters.length > 0 ? (
+              <>
+                <p style={{ margin: "0 0 .8rem" }}>Active filters: {activeFilters.join(", ")}</p>
+                {data.relaxations?.length > 0 && (
+                  <div className="chips relax">
+                    {data.relaxations.map((r) => (
+                      <button key={r.filter} className="btn ghost small" onClick={() => update({ [r.filter]: "" })}>
+                        Remove {FILTER_LABELS[r.filter]}: {r.value} ({r.total} job{r.total === 1 ? "" : "s"})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button className="btn small" onClick={() => update({ company: "", city: "", category: "", jobType: "" })}>Clear filters</button>
+              </>
+            ) : <p style={{ margin: 0 }}>Check the spelling or try a broader word, for example &quot;cashier&quot;.</p>}
+          </div>
+        )}
+
+        <div className="job-grid">
+          {data?.results.map((h, i) => (
+            <JobCard key={h.job.id} job={h.job} query={countWords}>
               {data.terms.length > 0 && (
                 <div className="score">
-                  Match score {h.score} · {Object.entries(h.occurrences).map(([w, n]) => `"${w}" ×${n}`).join(", ")}
+                  <span className="rank">#{data.page * data.size + i + 1}</span>
+                  Score {h.score} · {Object.entries(h.occurrences).map(([w, n]) => `"${w}" ×${n}`).join(", ")}
                 </div>
               )}
             </JobCard>
           ))}
+        </div>
 
-          {pages > 1 && data && (
-            <div className="pager">
-              <button className="btn ghost small" disabled={data.page === 0} onClick={() => update({ page: String(data.page - 1) })}>Previous</button>
-              <span>Page {data.page + 1} of {pages}</span>
-              <button className="btn ghost small" disabled={data.page + 1 >= pages} onClick={() => update({ page: String(data.page + 1) })}>Next</button>
+        {pages > 1 && data && (
+          <div className="pager">
+            <button className="btn ghost small" disabled={data.page === 0} onClick={() => update({ page: String(data.page - 1) })}>Previous</button>
+            <span>Page {data.page + 1} of {pages}</span>
+            <button className="btn ghost small" disabled={data.page + 1 >= pages} onClick={() => update({ page: String(data.page + 1) })}>Next</button>
+          </div>
+        )}
+
+        {top.length > 0 && (
+          <div className="most-searched">
+            <h3 className="section-title">Popular searches</h3>
+            <div className="chips">
+              {top.map((t) => <button key={t.query} className="chip" onClick={() => update({ q: t.query })}>{t.query} <span className="muted">· {t.count}</span></button>)}
             </div>
-          )}
-
-          {top.length > 0 && (
-            <div className="most-searched">
-              <h3 className="section-title">Popular searches</h3>
-              <div className="chips">
-                {top.map((t) => <button key={t.query} className="chip" onClick={() => update({ q: t.query })}>{t.query}</button>)}
-              </div>
-            </div>
-          )}
-        </section>
-
-        <aside className="detail-pane" aria-label="Job details">
-          {shownId ? <JobDetail key={shownId} id={shownId} variant="pane" /> : (
-            <div className="empty"><b>Select a job</b><p className="muted" style={{ margin: ".3rem 0 0" }}>Its details show here.</p></div>
-          )}
-        </aside>
+          </div>
+        )}
       </div>
     </>
   );

@@ -27,7 +27,13 @@ public final class SearchDtos {
                                  Integer didYouMeanResults, int timesSearched, long elapsedMicros,
                                  long boyerMooreComparisons,
                                  Map<String, Map<String, Integer>> facets,
-                                 List<Relaxation> relaxations) {
+                                 List<Relaxation> relaxations, Pipeline pipeline) {
+    }
+
+    /** What each step of the search did, so the page can show every feature working on this one query. */
+    public record Pipeline(boolean queryPassedRegex, int indexedJobs, int indexedWords,
+                           Map<String, Integer> postings, int matchedBeforeFilters, int afterFilters,
+                           String rankFormula) {
     }
 
     /** "Remove filter X to see N jobs", shown when a search finds nothing. */

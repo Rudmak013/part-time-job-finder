@@ -7,8 +7,11 @@ import JobDetail from "@/components/JobDetail";
 import ErrorBox from "@/components/ErrorBox";
 import { patternLabel } from "@/lib/labels";
 
-export default function JobPage({ params }: { params: Promise<{ id: string }> }) {
+export default function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
   const { id } = use(params);
+  const { q } = use(searchParams);
+  const searchWords = (q || "").toLowerCase().split(/\s+/).filter((w) => /^[\p{L}\p{N}]{2,40}$/u.test(w)).slice(0, 5);
+  const [counts, setCounts] = useState<FrequencyResult[]>([]);
   const [freq, setFreq] = useState<FrequencyResult | null>(null);
   const [word, setWord] = useState("");
   const [patterns, setPatterns] = useState<Record<string, unknown> | null>(null);
@@ -17,7 +20,11 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   useEffect(() => {
     api<FrequencyResult>(`/api/jobs/${id}/frequency?top=10`).then(setFreq).catch(() => {});
     api<Record<string, unknown>>(`/api/jobs/${id}/patterns`).then(setPatterns).catch(() => {});
-  }, [id]);
+    // Frequency count of each search word on this page (Boyer-Moore), so the search and this page are connected.
+    Promise.all(searchWords.map((w) => api<FrequencyResult>(`/api/jobs/${id}/frequency?${qs({ word: w, top: 1 })}`)))
+      .then(setCounts).catch(() => setCounts([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, q]);
 
   const count = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,12 +39,19 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <div className="job-page stack">
-      <Link href="/search" className="tiny">← Back to search results</Link>
+      <Link href={q ? `/search?q=${encodeURIComponent(q)}` : "/search"} className="tiny">← Back to search results</Link>
       <div className="jd-card"><JobDetail id={id} variant="page" /></div>
 
       {freq && (
-        <details className="card">
+        <details className="card" open>
           <summary>Page analysis: word frequency and patterns</summary>
+          {counts.length > 0 && (
+            <div className="notice" style={{ marginTop: ".8rem" }}>
+              <b>Your search words on this page:</b>{" "}
+              {counts.map((c) => `"${c.word}" ${c.wholeWordCount}×`).join(", ")}
+              <span className="tiny muted"> (Boyer-Moore {counts.reduce((a, c) => a + c.boyerMooreComparisons, 0)} comparisons, naive scan {counts.reduce((a, c) => a + c.naiveComparisons, 0)})</span>
+            </div>
+          )}
           <div className="grid2" style={{ marginTop: ".8rem" }}>
             <div className="stack">
               <h3>Word frequency on this page</h3>

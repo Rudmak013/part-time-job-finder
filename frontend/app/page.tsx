@@ -24,7 +24,7 @@ export default function Home() {
   useEffect(() => {
     if (!ready) return;
     setError(null);
-    api<RecentFeed>("/api/jobs/recent?limit=10").then(setFeed).catch(setError);
+    api<RecentFeed>("/api/jobs/recent?limit=12").then(setFeed).catch(setError);
   }, [ready, user]);
 
   useEffect(() => {
@@ -89,6 +89,7 @@ export default function Home() {
         {feed && feed.jobs.length === 0 && (
           <div className="empty"><p style={{ margin: 0 }}>No jobs in the app yet. <Link href="/search">Go to search</Link>.</p></div>
         )}
+        <div className="job-grid">
         {feed?.jobs.map((r) => (
           <JobCard key={r.job.id} job={r.job}>
             {r.changedAt && (
@@ -99,6 +100,7 @@ export default function Home() {
             )}
           </JobCard>
         ))}
+        </div>
       </section>
     </>
   );

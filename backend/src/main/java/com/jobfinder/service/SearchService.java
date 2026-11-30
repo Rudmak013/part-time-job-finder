@@ -17,6 +17,7 @@ import com.jobfinder.algorithms.ranking.ResultSorter;
 import com.jobfinder.algorithms.search.KmpMatcher;
 import com.jobfinder.algorithms.spell.SuggestionMergeSort;
 import com.jobfinder.dto.JobSummary;
+import com.jobfinder.dto.SearchDtos.Pipeline;
 import com.jobfinder.dto.SearchDtos.Relaxation;
 import com.jobfinder.dto.SearchDtos.SearchHit;
 import com.jobfinder.dto.SearchDtos.SearchRequest;
@@ -202,9 +203,15 @@ public class SearchService {
         } else if (!browse) {
             timesSearched = searchFrequency.globalCount(q);
         }
+        Map<String, Integer> postings = new LinkedHashMap<>();
+        for (String term : terms) {
+            postings.put(term, snap.index.search(term).size());
+        }
+        Pipeline pipeline = new Pipeline(!browse, snap.index.getDocumentCount(), snap.index.getUniqueWordCount(),
+                postings, matchedBeforeFilters, filtered.size(), "2 x keywords matched + total occurrences");
         long micros = (System.nanoTime() - start) / 1000;
         return new SearchResponse(q, terms, phrase, mode, sort, total, page, size, hits, corrections, didYouMean,
-                didYouMeanResults, timesSearched, micros, comparisons, facets, relaxations);
+                didYouMeanResults, timesSearched, micros, comparisons, facets, relaxations, pipeline);
     }
 
     static final List<String> FACETS = List.of("company", "city", "category", "jobType");

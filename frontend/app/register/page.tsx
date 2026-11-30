@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -19,6 +19,34 @@ const RULES: [RegExp, string][] = [
   [/\d/, "a digit"], [/[^A-Za-z0-9\s]/, "a symbol"], [/^\S*$/, "no spaces"],
 ];
 
+type Field = "name" | "email" | "phone";
+const FIELD_HINT: Record<Field, string> = {
+  name: "letters, spaces, ' and - only",
+  email: "like name@example.com",
+  phone: "Canadian format, e.g. 519-555-1234",
+};
+
+/** Regex validation, live: each field is checked by the server's RegexValidators while the user types. */
+function useRegexCheck(type: Field, value: string) {
+  const [valid, setValid] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!value.trim()) { setValid(null); return; }
+    const t = setTimeout(() => {
+      api<{ valid: boolean }>("/api/regex/validate", { method: "POST", body: JSON.stringify({ type, value: value.trim() }) })
+        .then((r) => setValid(r.valid)).catch(() => setValid(null));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [type, value]);
+  return valid;
+}
+
+function RegexNote({ type, valid }: { type: Field; valid: boolean | null }) {
+  if (valid == null) return null;
+  return valid
+    ? <p className="tiny ok" style={{ margin: 0 }}>✓ Matches the {type} pattern</p>
+    : <p className="tiny" style={{ color: "var(--danger)", margin: 0 }}>✗ Does not match the {type} pattern ({FIELD_HINT[type]})</p>;
+}
+
 export default function RegisterPage() {
   const { login } = useAuth();
   const router = useRouter();
@@ -27,6 +55,9 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const missing = useMemo(() => RULES.filter(([r]) => !r.test(form.password)).map(([, m]) => m), [form.password]);
 
+  const nameOk = useRegexCheck("name", form.name);
+  const emailOk = useRegexCheck("email", form.email);
+  const phoneOk = useRegexCheck("phone", form.phone);
   const mismatch = form.confirmPassword.length > 0 && form.confirmPassword !== form.password;
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
@@ -49,12 +80,17 @@ export default function RegisterPage() {
     <form className="card narrow" onSubmit={submit}>
       <h1>Create an account</h1>
       <label>Name<input value={form.name} onChange={set("name")} autoComplete="name" required /></label>
+      <RegexNote type="name" valid={nameOk} />
       <label>Email<input type="email" value={form.email} onChange={set("email")} autoComplete="email" required /></label>
+      <RegexNote type="email" valid={emailOk} />
       <label>Password<input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" required /></label>
-      {form.password && missing.length > 0 && <p className="tiny muted">Still needs: {missing.join(", ")}</p>}
+      {form.password && (missing.length > 0
+        ? <p className="tiny muted" style={{ margin: 0 }}>Password pattern still needs: {missing.join(", ")}</p>
+        : <p className="tiny ok" style={{ margin: 0 }}>✓ Matches the password pattern</p>)}
       <label>Confirm password<input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" required /></label>
       {mismatch && <p className="tiny" style={{ color: "var(--danger)", margin: 0 }}>The two passwords do not match.</p>}
       <label>Phone (optional)<input value={form.phone} onChange={set("phone")} placeholder="519-555-1234" autoComplete="tel" /></label>
+      <RegexNote type="phone" valid={phoneOk} />
       <ErrorBox error={error} />
       <button className="btn" disabled={busy || mismatch}>{busy ? "Creating…" : "Sign up"}</button>
       <p className="muted">Have an account? <Link href="/login">Log in</Link></p>

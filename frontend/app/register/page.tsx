@@ -43,8 +43,8 @@ function useRegexCheck(type: Field, value: string) {
 function RegexNote({ type, valid }: { type: Field; valid: boolean | null }) {
   if (valid == null) return null;
   return valid
-    ? <p className="tiny ok" style={{ margin: 0 }}>✓ Matches the {type} pattern</p>
-    : <p className="tiny" style={{ color: "var(--danger)", margin: 0 }}>✗ Does not match the {type} pattern ({FIELD_HINT[type]})</p>;
+    ? <p className="tiny ok" style={{ margin: 0 }}>✓ Looks good</p>
+    : <p className="tiny" style={{ color: "var(--danger)", margin: 0 }}>✗ Please check this {type === "phone" ? "phone number" : type} ({FIELD_HINT[type]})</p>;
 }
 
 export default function RegisterPage() {
@@ -85,8 +85,8 @@ export default function RegisterPage() {
       <RegexNote type="email" valid={emailOk} />
       <label>Password<input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" required /></label>
       {form.password && (missing.length > 0
-        ? <p className="tiny muted" style={{ margin: 0 }}>Password pattern still needs: {missing.join(", ")}</p>
-        : <p className="tiny ok" style={{ margin: 0 }}>✓ Matches the password pattern</p>)}
+        ? <p className="tiny muted" style={{ margin: 0 }}>Password still needs: {missing.join(", ")}</p>
+        : <p className="tiny ok" style={{ margin: 0 }}>✓ Strong password</p>)}
       <label>Confirm password<input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" required /></label>
       {mismatch && <p className="tiny" style={{ color: "var(--danger)", margin: 0 }}>The two passwords do not match.</p>}
       <label>Phone (optional)<input value={form.phone} onChange={set("phone")} placeholder="519-555-1234" autoComplete="tel" /></label>

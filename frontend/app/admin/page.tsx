@@ -55,7 +55,7 @@ export default function AdminPage() {
 
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Admin</h1><p className="muted">Crawlers, data import and search index.</p></div></div>
+      <div className="page-head"><div><h1>Overview</h1><p className="muted">Crawlers, data import and search index. Use the tabs above for the feature map, the algorithm tools and hiring status.</p></div></div>
       <ErrorBox error={error} />
       <div className="card">
         <h3>Crawlers</h3>

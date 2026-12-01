@@ -81,7 +81,7 @@ export default function ProfilePage() {
         <div className="job-grid">
         {recs?.map((r) => (
           <JobCard key={r.job.id} job={r.job}>
-            <div className="score">Match {r.score}: {r.reasons.join(" · ")}</div>
+            <div className="score">{user?.role === "ADMIN" ? `Match ${r.score}: ` : "Why: "}{r.reasons.join(" · ")}</div>
           </JobCard>
         ))}
         </div>

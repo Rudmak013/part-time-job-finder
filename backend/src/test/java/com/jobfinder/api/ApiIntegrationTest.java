@@ -128,8 +128,8 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/jobs/export").param("q", "barista"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(startsWith("Rank,Score,Company")));
-        mvc.perform(get("/api/stats/dataset")).andExpect(jsonPath("$.topWords", hasSize(20)));
-        mvc.perform(get("/api/portals")).andExpect(jsonPath("$", hasSize(5)));
+        mvc.perform(get("/api/stats/dataset").header("Authorization", adminToken())).andExpect(jsonPath("$.topWords", hasSize(20)));
+        mvc.perform(get("/api/portals").header("Authorization", adminToken())).andExpect(jsonPath("$", hasSize(5)));
     }
 
     @Test
@@ -174,6 +174,9 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/saved-jobs").header("Authorization", "Bearer not.a.token"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/crawls").header("Authorization", newUser())).andExpect(status().isForbidden());
+        // Admin panel data is not public and not open to customer accounts
+        mvc.perform(get("/api/portals")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/stats/dataset").header("Authorization", newUser())).andExpect(status().isForbidden());
     }
 
     @Test

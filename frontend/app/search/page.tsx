@@ -7,6 +7,7 @@ import SearchBox from "@/components/SearchBox";
 import JobCard from "@/components/JobCard";
 import ErrorBox from "@/components/ErrorBox";
 import HowItWorked from "@/components/HowItWorked";
+import { useAuth } from "@/components/AuthProvider";
 
 type Facet = "company" | "city" | "category" | "jobType";
 interface Filters { companies: Record<string, number>; cities: Record<string, number>; categories: Record<string, number>; jobTypes: Record<string, number>; sorts: string[] }
@@ -17,6 +18,9 @@ const ALL_FACETS: Record<Facet, keyof Filters> = { company: "companies", city: "
 
 function SearchPage() {
   const router = useRouter();
+  const { user } = useAuth();
+  // Feature numbers (scores, comparisons, index sizes) are for the admin demo only; customers see a plain job board
+  const isAdmin = user?.role === "ADMIN";
   const params = useSearchParams();
   const get = (k: string) => params.get(k) || "";
   const [what, setWhat] = useState(get("q"));
@@ -125,7 +129,7 @@ function SearchPage() {
           </div>
         )}
 
-        {data && data.query && <HowItWorked data={data} completions={completions} />}
+        {isAdmin && data && data.query && <HowItWorked data={data} completions={completions} />}
 
         {data && (
           <div className="result-bar">
@@ -171,7 +175,7 @@ function SearchPage() {
         <div className="job-grid">
           {data?.results.map((h, i) => (
             <JobCard key={h.job.id} job={h.job} query={countWords}>
-              {data.terms.length > 0 && (
+              {isAdmin && data.terms.length > 0 && (
                 <div className="score">
                   <span className="rank">#{data.page * data.size + i + 1}</span>
                   Score {h.score} · {Object.entries(h.occurrences).map(([w, n]) => `"${w}" ×${n}`).join(", ")}

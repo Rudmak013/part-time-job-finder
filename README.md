@@ -143,3 +143,11 @@ n = jobs, m = length of a job's text, L = word length, V = vocabulary size, k = 
 - The crawlers need a real browser (Chrome, or Firefox for McDonald's). Career sites often block cloud servers, so the demo uses the group's crawled CSV; run crawlers from a laptop with `CrawlerCli` and import the CSV, or from the admin page where a browser is installed.
 - The optional confirmation email from the Project Plan is not implemented.
 - Nothing is deployed; AWS/Vercel hosting from the plan was left for the group to decide.
+
+## Customer site and admin panel
+
+- Customer site (`/`, `/search`, `/saved`, `/applications`, `/profile`): a plain job board. No algorithm names, scores or crawler status.
+- Admin panel (`/admin`): Overview (crawlers, CSV import, rebuild index), Features & code (where every feature runs, with file paths), Algorithm tools, Hiring status. Old `/tools` and `/portals` links redirect there.
+- An account is an admin when its email is in `ADMIN_EMAILS` (Render > Environment; locally `admin@jobfinder.local`). Existing accounts become admin at their next login.
+- Logged in as an admin, the customer pages also show the live feature numbers (search tiles, rank and score per job, job page analysis).
+- The server enforces it: `/api/admin/**`, `/api/portals/**` and `/api/stats/**` need the ADMIN role.

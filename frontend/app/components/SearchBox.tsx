@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, qs } from "@/lib/api";
 import type { CompletionItem } from "@/lib/types";
 import { PinIcon, SearchIcon } from "./Icons";
+import { useAuth } from "./AuthProvider";
 
 interface Props {
   what: string;
@@ -18,6 +19,7 @@ interface Props {
  * "Where" offers the cities that have jobs. Either field may be empty, but not both.
  */
 export default function SearchBox({ what, where, cities, onWhat, onWhere, onSubmit }: Props) {
+  const { user } = useAuth();
   const [items, setItems] = useState<CompletionItem[]>([]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
@@ -83,7 +85,7 @@ export default function SearchBox({ what, where, cities, onWhat, onWhere, onSubm
             {items.map((it, i) => (
               <li key={it.word} role="option" aria-selected={i === active} className={i === active ? "on" : ""}
                   onMouseDown={(e) => { e.preventDefault(); pick(it.word); }}>
-                <span>{it.word}</span><span className="tiny muted">{it.frequency}×</span>
+                <span>{it.word}</span>{user?.role === "ADMIN" && <span className="tiny muted">{it.frequency}×</span>}
               </li>
             ))}
           </ul>

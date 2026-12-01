@@ -32,9 +32,10 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Which endpoints need a login:
- *   public : job search, job details, suggestions, spell check, top searches, regex demo, auth
+ *   public : job search, job details, suggestions, spell check, top searches, regex checks, auth
  *   user   : profile, preferences, recommendations, own search history, saved jobs, applications, feedback
- *   admin  : crawls, imports, index statistics
+ *   admin  : crawls, imports, index statistics, hiring status per site, dataset word statistics
+ *            (the customer site never calls these; they back the admin panel)
  * Stateless: no server session, the JWT is sent with every request.
  */
 @Configuration
@@ -55,9 +56,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/jobs/**", "/api/search/suggestions", "/api/search/spellcheck",
-                        "/api/search/top", "/api/search/find", "/api/portals/**", "/api/stats/**", "/api/meta/**").permitAll()
+                        "/api/search/top", "/api/search/find", "/api/meta/**").permitAll()
                 .requestMatchers("/api/regex/**").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**", "/api/portals/**", "/api/stats/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> writeError(mapper, req, res, 401, "UNAUTHORIZED",

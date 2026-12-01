@@ -111,6 +111,11 @@ public class AuthService {
             throw new UnauthorizedException("Email or password is incorrect");
         }
         limiter.recordSuccess(email);
+        // An email added to ADMIN_EMAILS after the account was made becomes admin at its next login
+        if (u.getRole() != Role.ADMIN && adminEmails.contains(email)) {
+            u.setRole(Role.ADMIN);
+            u = users.save(u);
+        }
         return new AuthResponse(jwt.issue(u), jwt.lifetimeSeconds(), UserView.of(u));
     }
 

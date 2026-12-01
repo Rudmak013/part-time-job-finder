@@ -6,6 +6,7 @@ import type { FrequencyResult } from "@/lib/types";
 import JobDetail from "@/components/JobDetail";
 import ErrorBox from "@/components/ErrorBox";
 import { patternLabel } from "@/lib/labels";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
   const { id } = use(params);
@@ -16,15 +17,19 @@ export default function JobPage({ params, searchParams }: { params: Promise<{ id
   const [word, setWord] = useState("");
   const [patterns, setPatterns] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const { user } = useAuth();
+  // Page analysis (word counts, Boyer-Moore comparisons, regex patterns) is shown to admins only
+  const isAdmin = user?.role === "ADMIN";
 
   useEffect(() => {
+    if (!isAdmin) return;
     api<FrequencyResult>(`/api/jobs/${id}/frequency?top=10`).then(setFreq).catch(() => {});
     api<Record<string, unknown>>(`/api/jobs/${id}/patterns`).then(setPatterns).catch(() => {});
     // Frequency count of each search word on this page (Boyer-Moore), so the search and this page are connected.
     Promise.all(searchWords.map((w) => api<FrequencyResult>(`/api/jobs/${id}/frequency?${qs({ word: w, top: 1 })}`)))
       .then(setCounts).catch(() => setCounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, q]);
+  }, [id, q, isAdmin]);
 
   const count = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,9 +47,9 @@ export default function JobPage({ params, searchParams }: { params: Promise<{ id
       <Link href={q ? `/search?q=${encodeURIComponent(q)}` : "/search"} className="tiny">← Back to search results</Link>
       <div className="jd-card"><JobDetail id={id} variant="page" /></div>
 
-      {freq && (
-        <details className="card" open>
-          <summary>Page analysis: word frequency and patterns</summary>
+      {isAdmin && freq && (
+        <details className="card admin-only" open>
+          <summary>Admin view · page analysis: word frequency and patterns</summary>
           {counts.length > 0 && (
             <div className="notice" style={{ marginTop: ".8rem" }}>
               <b>Your search words on this page:</b>{" "}

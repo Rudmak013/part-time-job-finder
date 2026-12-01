@@ -6,3 +6,4 @@ frontend/.env.local
 *.log
 .DS_Store
 backend/crawl-output/
+*.tsbuildinfo

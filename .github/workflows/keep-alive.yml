@@ -1,0 +1,54 @@
+# Keeps the Render free web service awake during the busy part of the day.
+# Render spins free services down after 15 minutes with no incoming requests.
+#
+# Why not 24/7: a private repo gets 2,000 free GitHub Actions minutes a month, and every run
+# counts as at least 1 minute. Staying awake around the clock needs ~4,300 runs, so this
+# pings every 12 minutes for 12 hours a day instead:
+#   5 runs/hour x 12 hours x 31 days = 1,860 runs (minutes) a month, under the 2,000 limit.
+# Outside these hours the backend sleeps; the first request after that takes ~30-60 seconds.
+#
+# Hours are in UTC: 13:00-00:59 UTC = 8 am-8 pm Toronto in winter (9 am-9 pm in summer).
+# The window includes 00:xx UTC so the backend is awake for the nightly backup job
+# (MAINTENANCE_TIME=00:15, server time, which is UTC on Render).
+#
+# Setup:
+#   1. In GitHub: Settings -> Secrets and variables -> Actions -> New repository secret
+#        Name:  RENDER_URL
+#        Value: https://your-app.onrender.com/health   (the backend's /health endpoint: no database work)
+#   2. Commit + push to the default branch (scheduled workflows only run from there).
+#      Check the "Actions" tab, or start it by hand with "Run workflow".
+
+name: Keep Render backend alive
+
+on:
+  schedule:
+    - cron: "*/12 13-23,0 * * *"   # every 12 minutes, 13:00-00:59 UTC (GitHub may delay runs a few minutes)
+  workflow_dispatch:               # lets you run it manually from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping backend
+        env:
+          RENDER_URL: ${{ secrets.RENDER_URL }}
+        run: |
+          if [ -z "$RENDER_URL" ]; then
+            echo "RENDER_URL secret is not set" && exit 1
+          fi
+
+          # Two tries, kept short so a run stays near 1 billed minute. If the service was
+          # asleep, the first request can take ~30-60s while it cold-starts.
+          for i in 1 2; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$RENDER_URL" || echo "000")
+            echo "Attempt $i: HTTP $code"
+            if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then
+              echo "Backend is awake ✅"
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Backend did not respond properly ❌"
+          exit 1

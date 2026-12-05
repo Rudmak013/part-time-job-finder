@@ -27,7 +27,12 @@ public final class SearchDtos {
                                  Integer didYouMeanResults, int timesSearched, long elapsedMicros,
                                  long boyerMooreComparisons,
                                  Map<String, Map<String, Integer>> facets,
-                                 List<Relaxation> relaxations, Pipeline pipeline) {
+                                 List<Relaxation> relaxations, Pipeline pipeline,
+                                 NotAKeyword notAKeyword) {
+    }
+
+    /** The search text was recognised by a regex as something other than a job keyword (type: email, phone number, postal code ...). */
+    public record NotAKeyword(String type, String value) {
     }
 
     /** What each step of the search did, so the page can show every feature working on this one query. */

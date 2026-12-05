@@ -15,6 +15,8 @@ export interface SearchResponse {
   relaxations: { filter: "company" | "city" | "category" | "jobType"; value: string; total: number }[];
   pipeline?: { queryPassedRegex: boolean; indexedJobs: number; indexedWords: number; postings: Record<string, number>;
     matchedBeforeFilters: number; afterFilters: number; rankFormula: string };
+  /** Set when the search text is not a job keyword (email, phone number, postal code ...), recognised with regex on the server. */
+  notAKeyword?: { type: string; value: string };
 }
 export interface CompletionItem { word: string; frequency: number }
 export interface TopSearch { query: string; count: number }

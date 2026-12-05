@@ -83,6 +83,26 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void postalCodeIsRecognisedNotSearched() throws Exception {
+        mvc.perform(get("/api/jobs").param("q", "n9b 2t4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notAKeyword.type").value("postal code"))
+                .andExpect(jsonPath("$.notAKeyword.value").value("N9B 2T4"))
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.didYouMean").doesNotExist());
+        String[][] cases = {
+            {"519-555-0199", "phone number"}, {"(519) 253 3000", "phone number"}, {"rudra@gmail.com", "email"},
+            {"www.walmart.ca", "web address"}, {"https://careers.walmart.ca", "web address"},
+            {"2026-12-15", "date"}, {"$17.50", "pay amount"}, {"12345", "number"}};
+        for (String[] c : cases) {
+            mvc.perform(get("/api/jobs").param("q", c[0])).andExpect(jsonPath("$.notAKeyword.type").value(c[1]));
+        }
+        for (String keyword : new String[] {"barista", "crew member", "\"team member\"", "7-eleven cashier"}) {
+            mvc.perform(get("/api/jobs").param("q", keyword)).andExpect(jsonPath("$.notAKeyword").doesNotExist());
+        }
+    }
+
+    @Test
     void misspelledSearchGetsDidYouMean() throws Exception {
         mvc.perform(get("/api/jobs").param("q", "cashere"))
                 .andExpect(jsonPath("$.didYouMean").value("cashier"))

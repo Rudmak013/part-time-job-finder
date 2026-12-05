@@ -17,6 +17,7 @@ import com.jobfinder.algorithms.ranking.ResultSorter;
 import com.jobfinder.algorithms.search.KmpMatcher;
 import com.jobfinder.algorithms.spell.SuggestionMergeSort;
 import com.jobfinder.dto.JobSummary;
+import com.jobfinder.dto.SearchDtos.NotAKeyword;
 import com.jobfinder.dto.SearchDtos.Pipeline;
 import com.jobfinder.dto.SearchDtos.Relaxation;
 import com.jobfinder.dto.SearchDtos.SearchHit;
@@ -79,6 +80,18 @@ public class SearchService {
             for (int i = 0; i < snap.jobs.size(); i++) {
                 candidates.add(i);
             }
+        } else if (RegexValidators.nonKeywordType(q) != null) {
+            // An email, phone number, postal code, web address, date, pay amount or bare number is not a job
+            // keyword (recognised with regex): no keyword search, no "did you mean", not counted in popular
+            // searches. The page tells the user what it looks like and where it belongs.
+            String type = RegexValidators.nonKeywordType(q);
+            String shown = q;
+            if (type.equals("postal code")) {
+                String pc = q.toUpperCase(Locale.ROOT).replace(" ", "");
+                shown = pc.substring(0, 3) + " " + pc.substring(3);
+            }
+            return new SearchResponse(q, List.of(), false, mode, sort, 0, page, size, List.of(), Map.of(), null, null,
+                    0, (System.nanoTime() - start) / 1000, 0, Map.of(), List.of(), null, new NotAKeyword(type, shown));
         } else {
             if (!RegexValidators.isValidSearchQuery(q)) {
                 throw new ValidationException("The search text has characters that are not allowed or is longer than 100 characters",
@@ -211,7 +224,7 @@ public class SearchService {
                 postings, matchedBeforeFilters, filtered.size(), "2 x keywords matched + total occurrences");
         long micros = (System.nanoTime() - start) / 1000;
         return new SearchResponse(q, terms, phrase, mode, sort, total, page, size, hits, corrections, didYouMean,
-                didYouMeanResults, timesSearched, micros, comparisons, facets, relaxations, pipeline);
+                didYouMeanResults, timesSearched, micros, comparisons, facets, relaxations, pipeline, null);
     }
 
     static final List<String> FACETS = List.of("company", "city", "category", "jobType");

@@ -103,7 +103,7 @@ const REQUIRED: Feature[] = [
     id: "validation", name: "10. Data validation using regex", who: "Rudra (A4 phone pattern), final-project rules for the rest",
     how: "RegexValidators checks names, emails (right format and a standard domain ending such as .com, .ca, .org; made-up endings like .india are refused at sign-up and login), passwords (8-64 chars, lower, upper, digit, symbol, no spaces), North American phone numbers, URLs, postal codes, dates, search text and completion prefixes. After the email regex, EmailDomainChecker catches common domain typos and checks the domain has a mail server (DNS MX).",
     complexity: "Linear in the input length.",
-    customer: "Sign up: each field is checked as the user types (\"✓ Looks good\"), and again on the server. Search text and \"For you\" preferences are validated before use. Imported jobs need a valid http(s) URL.",
+    customer: "Sign up: each field is checked as the user types (\"✓ Looks good\"), and again on the server. Search text and \"For you\" preferences are validated before use; an email, phone number, postal code, web address, date, pay amount or bare number typed in the search box is recognised (RegexValidators.nonKeywordType) and not searched; the page says what it looks like and where it belongs. Imported jobs need a valid http(s) URL.",
     admin: "Algorithm tools: Validate input (pick a type and test any value). Search page tile \"Regex check\".",
     code: ["regex/RegexValidators.java", "service/EmailDomainChecker.java", "service/AuthService.java", "controller/RegexController.java", "parser/JobValidator.java", "frontend: register/page.tsx"],
     tryIt: { href: "/register", label: "Sign-up form" },

@@ -80,6 +80,29 @@ public final class RegexValidators {
     public static boolean isValidUrl(String v) { return v != null && URL.matcher(v.trim()).matches(); }
     public static boolean isValidPostalCode(String v) { return v != null && POSTAL_CODE.matcher(v.trim()).matches(); }
 
+    private static final Pattern WEB_ADDRESS = Pattern.compile("^(?:https?://|www\\.)\\S+$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PRICE = Pattern.compile("^\\$\\s?\\d{1,6}(?:[.,]\\d{1,2})?(?:\\s?(?:/|per|an|a)\\s?(?:h|hr|hour))?$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ONLY_NUMBERS = Pattern.compile("^[\\d\\s().+/-]+$");
+
+    /**
+     * What the search text is, when it is clearly not a job keyword: "email", "web address",
+     * "phone number", "postal code", "date", "pay amount" or "number". Null for normal search text.
+     * Checked in this order because the patterns overlap (an email contains a domain, a phone is all digits).
+     */
+    public static String nonKeywordType(String v) {
+        if (v == null || v.isBlank()) return null;
+        String t = v.trim();
+        if (isEmailFormat(t)) return "email";
+        if (WEB_ADDRESS.matcher(t).matches() || isValidUrl(t)) return "web address";
+        if (isValidPhone(t)) return "phone number";
+        if (isValidPostalCode(t)) return "postal code";
+        if (ISO_DATE.matcher(t).matches() || TextExtractor.isRealCalendarDate(t)) return "date";
+        if (PRICE.matcher(t).matches()) return "pay amount";
+        if (ONLY_NUMBERS.matcher(t).matches()) return "number";
+        return null;
+    }
+
     /** Plain-language reasons a password fails, for the registration form. */
     public static List<String> passwordProblems(String password) {
         List<String> problems = new ArrayList<>();

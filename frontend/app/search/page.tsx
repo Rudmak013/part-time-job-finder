@@ -13,6 +13,16 @@ type Facet = "company" | "city" | "category" | "jobType";
 interface Filters { companies: Record<string, number>; cities: Record<string, number>; categories: Record<string, number>; jobTypes: Record<string, number>; sorts: string[] }
 
 const SORT_LABELS: Record<string, string> = { relevance: "Relevance", posted: "Date posted", title: "Title A-Z", company: "Company", location: "Location" };
+/** Where each kind of non-keyword input belongs. */
+const NOT_KEYWORD_HINT: Record<string, string> = {
+  "postal code": "Put the city in the \"City in Ontario\" box and a job title in the first box.",
+  "phone number": "Contact details are not searchable; type a job title in the first box.",
+  "email": "Contact details are not searchable; type a job title in the first box.",
+  "web address": "Search by job title; each job page has an Apply button with the official link.",
+  "date": "To see the newest jobs, search a job title and choose Sort by: Date posted.",
+  "pay amount": "Pay is shown on each job card; search a job title and look for the hourly wage.",
+  "number": "Type a job title in the first box.",
+};
 const FILTER_LABELS: Record<Facet, string> = { company: "Company", city: "City", category: "Category", jobType: "Job type" };
 const ALL_FACETS: Record<Facet, keyof Filters> = { company: "companies", city: "cities", category: "categories", jobType: "jobTypes" };
 
@@ -122,6 +132,15 @@ function SearchPage() {
       <div className="results">
         <ErrorBox error={error} />
 
+        {data?.notAKeyword && (
+          <div className="notice">
+            <b>{data.notAKeyword.value}</b> looks like {/^[aeiou]/.test(data.notAKeyword.type) ? "an" : "a"} {data.notAKeyword.type}, not a job keyword, so no jobs were searched.{" "}
+            {NOT_KEYWORD_HINT[data.notAKeyword.type] || "Type a job title instead."}{" "}
+            Try for example <button className="link-btn" onClick={() => update({ q: "cashier", city: "" })}>cashier</button>
+            {data.notAKeyword.type === "postal code" && <> or <button className="link-btn" onClick={() => update({ q: "", city: "Windsor" })}>jobs in Windsor</button></>}.
+          </div>
+        )}
+
         {data?.didYouMean && (
           <div className="notice">
             Did you mean <button className="link-btn" onClick={() => update({ q: data.didYouMean! })}>{data.didYouMean}</button>
@@ -129,9 +148,9 @@ function SearchPage() {
           </div>
         )}
 
-        {isAdmin && data && data.query && <HowItWorked data={data} completions={completions} />}
+        {isAdmin && data && data.query && !data.notAKeyword && <HowItWorked data={data} completions={completions} />}
 
-        {data && (
+        {data && !data.notAKeyword && (
           <div className="result-bar">
             <span className="muted">
               {data.query ? <><b style={{ color: "var(--text-strong)" }}>{data.phrase ? `"${data.terms.join(" ")}"` : data.query}</b> jobs</> : "Jobs"}
@@ -151,7 +170,7 @@ function SearchPage() {
         )}
 
         {loading && !data && <p className="muted">Loading…</p>}
-        {data && data.results.length === 0 && !data.didYouMean && (
+        {data && data.results.length === 0 && !data.didYouMean && !data.notAKeyword && (
           <div className="empty">
             <p style={{ margin: "0 0 .6rem" }}><b>No jobs matched{data.query ? <> &quot;{data.query}&quot;</> : null}.</b></p>
             {activeFilters.length > 0 ? (

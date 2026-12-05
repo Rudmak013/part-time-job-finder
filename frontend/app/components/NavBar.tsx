@@ -46,9 +46,8 @@ export default function NavBar() {
   return (
     <header className="nav">
       <div className="nav-inner">
-        <Link href="/" className="brand"><span className="brand-mark">PT</span>Part-Time Job Finder</Link>
+        <Link href="/search" className="brand"><span className="brand-mark">PT</span>Part-Time Job Finder</Link>
         <nav>
-          {link("/", "Home")}
           {link("/search", "Find jobs")}
           {user && link("/saved", "Saved")}
           {user && link("/applications", "Applications")}

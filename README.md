@@ -146,8 +146,9 @@ n = jobs, m = length of a job's text, L = word length, V = vocabulary size, k = 
 
 ## Customer site and admin panel
 
-- Customer site (`/`, `/search`, `/saved`, `/applications`, `/profile`): a plain job board. No algorithm names, scores or crawler status.
+- Customer site (`/search`, which `/` opens, `/saved`, `/applications`, `/profile`): a plain job board. No algorithm names, scores or crawler status.
 - Admin panel (`/admin`): Overview (crawlers, CSV import, rebuild index), Features & code (where every feature runs, with file paths), Algorithm tools, Hiring status. Old `/tools` and `/portals` links redirect there.
 - An account is an admin when its email is in `ADMIN_EMAILS` (Render > Environment; locally `admin@jobfinder.local`). Existing accounts become admin at their next login.
 - Logged in as an admin, the customer pages also show the live feature numbers (search tiles, rank and score per job, job page analysis).
 - The server enforces it: `/api/admin/**`, `/api/portals/**` and `/api/stats/**` need the ADMIN role.
+- Sign-up and login accept only standard email endings (.com, .ca, .org, .net, .edu and a few other common ones; list in `RegexValidators.STANDARD_TLDS`). Emails in `ADMIN_EMAILS` are exempt.

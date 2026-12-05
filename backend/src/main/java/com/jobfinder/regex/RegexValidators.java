@@ -2,6 +2,8 @@ package com.jobfinder.regex;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -50,7 +52,26 @@ public final class RegexValidators {
     private RegexValidators() {
     }
 
-    public static boolean isValidEmail(String v) { return v != null && EMAIL.matcher(v.trim()).matches(); }
+    /**
+     * Endings an email domain may have (the last part after the final period). Made-up or unusual
+     * endings such as ".india" or ".cam" are refused; "name@x.co.uk" ends in "uk" and is accepted.
+     */
+    public static final Set<String> STANDARD_TLDS = Set.of(
+            "com", "ca", "org", "net", "edu", "gov", "mil", "int", "info", "biz", "io", "co", "me",
+            "us", "uk", "in", "au", "nz", "ie", "de", "fr");
+
+    /** Address pattern only (any ending). Used for the admin accounts listed in ADMIN_EMAILS. */
+    public static boolean isEmailFormat(String v) { return v != null && EMAIL.matcher(v.trim()).matches(); }
+
+    /** True when the domain ends in one of STANDARD_TLDS. */
+    public static boolean hasStandardDomain(String v) {
+        if (v == null || v.lastIndexOf('.') < 0) return false;
+        String t = v.trim();
+        return STANDARD_TLDS.contains(t.substring(t.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+    }
+
+    /** A genuine-looking address: right format and a standard domain ending (.com, .ca, .org ...). */
+    public static boolean isValidEmail(String v) { return isEmailFormat(v) && hasStandardDomain(v); }
     public static boolean isValidPassword(String v) { return v != null && PASSWORD.matcher(v).matches(); }
     public static boolean isValidName(String v) { return v != null && NAME.matcher(v.trim()).matches(); }
     public static boolean isValidPhone(String v) { return v != null && PHONE.matcher(v.trim()).matches(); }

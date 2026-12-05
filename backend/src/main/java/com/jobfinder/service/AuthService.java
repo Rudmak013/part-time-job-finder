@@ -51,14 +51,20 @@ public class AuthService {
         this.adminEmails = Set.of(adminEmails.toLowerCase(Locale.ROOT).split("\\s*,\\s*"));
     }
 
+    static final String NON_STANDARD_EMAIL =
+            "use a standard email address ending in .com, .ca, .org, .net, .edu or a similar common domain";
+
     public AuthResponse register(RegisterRequest req) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (!RegexValidators.isValidName(req.name())) {
             errors.put("name", "2-60 letters; spaces, apostrophes, hyphens and periods allowed");
         }
-        if (!RegexValidators.isValidEmail(req.email())) {
-            errors.put("email", "enter a valid email address, e.g. name@example.com");
-        } else if (!adminEmails.contains(req.email().trim().toLowerCase(Locale.ROOT))) {
+        boolean adminEmail = req.email() != null && adminEmails.contains(req.email().trim().toLowerCase(Locale.ROOT));
+        if (!RegexValidators.isEmailFormat(req.email())) {
+            errors.put("email", "enter a valid email address, e.g. name@gmail.com");
+        } else if (!adminEmail && !RegexValidators.hasStandardDomain(req.email())) {
+            errors.put("email", NON_STANDARD_EMAIL);
+        } else if (!adminEmail) {
             EmailDomainChecker.Check c = emailDomains.check(req.email().trim());
             if (c.result() == EmailDomainChecker.Result.TYPO) {
                 errors.put("email", "did you mean " + c.suggestion() + "?");
@@ -103,6 +109,11 @@ public class AuthService {
         long wait = limiter.secondsUntilAllowed(email);
         if (wait > 0) {
             throw new TooManyAttemptsException(wait);
+        }
+        // Only standard addresses can sign in (admin accounts from ADMIN_EMAILS are exempt).
+        // Decided from the address alone, so it says nothing about whether an account exists.
+        if (!adminEmails.contains(email) && !RegexValidators.isValidEmail(email)) {
+            throw new ValidationException("Please use a standard email address", Map.of("email", NON_STANDARD_EMAIL));
         }
         User u = users.findByEmail(email).orElse(null);
         // Same message for unknown email and wrong password, so accounts cannot be discovered

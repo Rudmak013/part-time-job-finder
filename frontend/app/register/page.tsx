@@ -22,7 +22,7 @@ const RULES: [RegExp, string][] = [
 type Field = "name" | "email" | "phone";
 const FIELD_HINT: Record<Field, string> = {
   name: "letters, spaces, ' and - only",
-  email: "like name@example.com",
+  email: "use a standard address ending in .com, .ca, .org or similar",
   phone: "Canadian format, e.g. 519-555-1234",
 };
 

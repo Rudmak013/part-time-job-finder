@@ -37,6 +37,12 @@ class TextAndRegexTest {
         assertFalse(RegexValidators.isValidEmail("stu..dent@uwindsor.ca"));
         assertFalse(RegexValidators.isValidEmail("student@-uwindsor.ca"));
         assertTrue(RegexValidators.isValidEmail("first.last+jobs@mail.uwindsor.ca"));
+        // Only standard domain endings
+        assertTrue(RegexValidators.isValidEmail("rudra@gmail.com"));
+        assertTrue(RegexValidators.isValidEmail("someone@hotmail.co.uk"));
+        assertFalse(RegexValidators.isValidEmail("someone@mail.india"));
+        assertFalse(RegexValidators.isValidEmail("someone@site.cam"));
+        assertFalse(RegexValidators.isValidEmail("someone@abc.xyz"));
         assertTrue(RegexValidators.isValidPassword("Passw0rd!x"));
         assertFalse(RegexValidators.isValidPassword("password"));
         assertFalse(RegexValidators.passwordProblems("short").isEmpty());

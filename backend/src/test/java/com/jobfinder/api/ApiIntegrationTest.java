@@ -65,7 +65,7 @@ class ApiIntegrationTest {
     }
 
     private String newUser() throws Exception {
-        return register("user" + (++userCounter) + "_" + System.nanoTime() + "@test.local");
+        return register("user" + (++userCounter) + "_" + System.nanoTime() + "@example.com");
     }
 
     @Test
@@ -139,7 +139,7 @@ class ApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.email").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
-        String email = "login" + System.nanoTime() + "@test.local";
+        String email = "login" + System.nanoTime() + "@example.com";
         register(email);
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Test User\",\"email\":\"" + email + "\",\"password\":\"Passw0rd!x\"}"))
@@ -155,7 +155,7 @@ class ApiIntegrationTest {
 
     @Test
     void repeatedWrongPasswordsAreRateLimited() throws Exception {
-        String email = "limit" + System.nanoTime() + "@test.local";
+        String email = "limit" + System.nanoTime() + "@example.com";
         register(email);
         String wrong = "{\"email\":\"" + email + "\",\"password\":\"Wrong1!xx\"}";
         for (int i = 0; i < 5; i++) {
@@ -291,14 +291,23 @@ class ApiIntegrationTest {
     void signUpChecksConfirmPasswordAndEmail() throws Exception {
         String base = "{\"name\":\"Pat Test\",\"password\":\"Passw0rd!x\",";
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(base + "\"confirmPassword\":\"Passw0rd!y\",\"email\":\"pat1@test.local\"}"))
+                        .content(base + "\"confirmPassword\":\"Passw0rd!y\",\"email\":\"pat1@example.com\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.confirmPassword").exists());
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(base + "\"email\":\"pat..x@test.local\"}"))
+                        .content(base + "\"email\":\"pat..x@example.com\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.email").exists());
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(base + "\"email\":\"pat@gmial.com\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.email").value(containsString("pat@gmail.com")));
+        // Made-up or unusual domain endings are refused at sign-up and at login
+        for (String junk : new String[] {"pat@mail.india", "pat@site.cam"}) {
+            mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                            .content(base + "\"email\":\"" + junk + "\"}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.email").exists());
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"" + junk + "\",\"password\":\"Passw0rd!x\"}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.email").exists());
+        }
     }
 
     @Test

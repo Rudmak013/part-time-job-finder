@@ -105,9 +105,15 @@ public class SearchService {
             }
             for (String term : terms) {
                 if (!snap.spellChecker.isCorrect(term) && snap.index.search(term).isEmpty()) {
+                    // Only real words are suggested ("1g3" is a postal-code piece, not a correction for "ig3"),
+                    // and a typed letter+digit mix like "ig3" gets no suggestion at all.
                     List<Suggestion> s = new ArrayList<>();
-                    for (SuggestionMergeSort.Suggestion sg : snap.spellChecker.suggest(term, 5)) {
-                        s.add(new Suggestion(sg.getWord(), sg.getDistance()));
+                    if (!RegexValidators.isMixedLettersDigits(term)) {
+                        for (SuggestionMergeSort.Suggestion sg : snap.spellChecker.suggest(term, 10)) {
+                            if (RegexValidators.isLetterWord(sg.getWord()) && s.size() < 5) {
+                                s.add(new Suggestion(sg.getWord(), sg.getDistance()));
+                            }
+                        }
                     }
                     corrections.put(term, s);
                 }

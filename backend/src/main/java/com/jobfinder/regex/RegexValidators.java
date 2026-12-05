@@ -103,6 +103,15 @@ public final class RegexValidators {
         return null;
     }
 
+    private static final Pattern LETTER_WORD = Pattern.compile("^\\p{L}{2,}$");
+    private static final Pattern MIXED_LETTERS_DIGITS = Pattern.compile("^(?=.*\\p{L})(?=.*\\d)[\\p{L}\\d]+$");
+
+    /** A real word: letters only, at least 2. "barista" yes; "1g3", "n9a" (postal code halves), "04332" no. */
+    public static boolean isLetterWord(String token) { return token != null && LETTER_WORD.matcher(token).matches(); }
+
+    /** Letters and digits mixed in one token, like "1g3" or "ig3": store numbers and postal-code pieces, never a job keyword. */
+    public static boolean isMixedLettersDigits(String token) { return token != null && MIXED_LETTERS_DIGITS.matcher(token).matches(); }
+
     /** Plain-language reasons a password fails, for the registration form. */
     public static List<String> passwordProblems(String password) {
         List<String> problems = new ArrayList<>();

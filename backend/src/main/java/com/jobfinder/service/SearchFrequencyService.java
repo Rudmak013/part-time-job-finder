@@ -103,11 +103,39 @@ public class SearchFrequencyService {
         return global.frequencyOf(query);
     }
 
-    /** Most searched queries that still find jobs. */
+    /** A popular search needs at least this many searches, so one-off searches are not shown as "popular". */
+    public static final int MIN_POPULAR_COUNT = 2;
+
+    /**
+     * Most searched queries that still find jobs and read like real job searches: searched at least twice,
+     * every word made of letters only (no "1g3"-style postal-code or store-number pieces) and not an
+     * email, phone number, postal code or other non-keyword input.
+     */
     public List<SearchFrequencyTable.SearchCount> top(int limit) {
         return global.top(Integer.MAX_VALUE).stream()
                 .filter(sc -> !noMatches.contains(SearchFrequencyTable.normalize(sc.query())))
+                .filter(sc -> sc.frequency() >= MIN_POPULAR_COUNT)
+                .filter(sc -> isSensibleQuery(sc.query()))
                 .limit(limit).toList();
+    }
+
+    static boolean isSensibleQuery(String query) {
+        if (query == null || com.jobfinder.regex.RegexValidators.nonKeywordType(query) != null) {
+            return false;
+        }
+        String q = query.replace("\"", " ").trim();
+        String[] words = q.toLowerCase(java.util.Locale.ROOT).split("[\\s,]+");
+        if (words.length == 0 || q.isEmpty()) {
+            return false;
+        }
+        boolean hasRealWord = false;
+        for (String w : words) {
+            String core = w.replaceAll("^[^\\p{L}\\d]+|[^\\p{L}\\d]+$", "");
+            if (core.isEmpty()) continue;
+            if (!core.matches("[\\p{L}'&.-]+")) return false;          // digits anywhere -> not a job search
+            if (core.replaceAll("[^\\p{L}]", "").length() >= 3) hasRealWord = true;
+        }
+        return hasRealWord;
     }
 
     /** Past queries containing the text (KMP), all users. */

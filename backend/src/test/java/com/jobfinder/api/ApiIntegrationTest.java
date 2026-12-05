@@ -103,6 +103,16 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void junkSearchesGetNoSuggestionAndAreNotPopular() throws Exception {
+        // "ig3" must not be "corrected" to a postal-code piece such as "1g3"
+        mvc.perform(get("/api/jobs").param("q", "ig3")).andExpect(jsonPath("$.didYouMean").doesNotExist());
+        mvc.perform(get("/api/jobs").param("q", "1g3"));
+        mvc.perform(get("/api/jobs").param("q", "1g3"));
+        mvc.perform(get("/api/search/top").param("limit", "50"))
+                .andExpect(jsonPath("$[*].query", not(hasItem("1g3"))));
+    }
+
+    @Test
     void misspelledSearchGetsDidYouMean() throws Exception {
         mvc.perform(get("/api/jobs").param("q", "cashere"))
                 .andExpect(jsonPath("$.didYouMean").value("cashier"))
@@ -133,6 +143,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$[0].correct").value(false))
                 .andExpect(jsonPath("$[0].suggestions[0].word").value("manager"));
         mvc.perform(get("/api/jobs").param("q", "pharmacy"));
+        mvc.perform(get("/api/jobs").param("q", "pharmacy"));   // popular needs at least 2 searches
         mvc.perform(get("/api/search/top").param("limit", "50"))
                 .andExpect(jsonPath("$[*].query", hasItem("pharmacy")));
         mvc.perform(get("/api/search/find").param("q", "harm"))

@@ -42,8 +42,11 @@ public class SuggestionService {
         }
         int limit = k <= 0 ? 8 : Math.min(k, MAX_K);
         List<CompletionItem> items = new ArrayList<>();
-        for (WordSuggestion s : indexService.current().completer.complete(prefix, limit)) {
-            items.add(new CompletionItem(s.getWord(), s.getFrequency()));
+        for (WordSuggestion s : indexService.current().completer.complete(prefix, limit + 10)) {
+            // Postal-code pieces and store numbers ("1g3", "n9a") are not offered as completions
+            if (!RegexValidators.isMixedLettersDigits(s.getWord()) && items.size() < limit) {
+                items.add(new CompletionItem(s.getWord(), s.getFrequency()));
+            }
         }
         return items;
     }
@@ -65,7 +68,9 @@ public class SuggestionService {
             boolean correct = spell.isCorrect(word);
             if (!correct) {
                 for (SuggestionMergeSort.Suggestion sg : spell.suggest(word, 10)) {
-                    s.add(new Suggestion(sg.getWord(), sg.getDistance()));
+                    if (RegexValidators.isLetterWord(sg.getWord())) {
+                        s.add(new Suggestion(sg.getWord(), sg.getDistance()));
+                    }
                 }
             }
             results.add(new SpellResult(word, correct, s));

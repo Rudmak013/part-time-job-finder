@@ -15,13 +15,13 @@ interface Filters { companies: Record<string, number>; cities: Record<string, nu
 const SORT_LABELS: Record<string, string> = { relevance: "Relevance", posted: "Date posted", title: "Title A-Z", company: "Company", location: "Location" };
 /** Where each kind of non-keyword input belongs. */
 const NOT_KEYWORD_HINT: Record<string, string> = {
-  "postal code": "Put the city in the \"City in Ontario\" box and a job title in the first box.",
-  "phone number": "Contact details are not searchable; type a job title in the first box.",
-  "email": "Contact details are not searchable; type a job title in the first box.",
+  "postal code": "Type a city name instead, for example \"cashier in Windsor\".",
+  "phone number": "Contact details are not searchable; type a job title instead.",
+  "email": "Contact details are not searchable; type a job title instead.",
   "web address": "Search by job title; each job page has an Apply button with the official link.",
   "date": "To see the newest jobs, search a job title and choose Sort by: Date posted.",
   "pay amount": "Pay is shown on each job card; search a job title and look for the hourly wage.",
-  "number": "Type a job title in the first box.",
+  "number": "Type a job title instead.",
 };
 const FILTER_LABELS: Record<Facet, string> = { company: "Company", city: "City", category: "Category", jobType: "Job type" };
 const ALL_FACETS: Record<Facet, keyof Filters> = { company: "companies", city: "cities", category: "categories", jobType: "jobTypes" };
@@ -33,8 +33,9 @@ function SearchPage() {
   const isAdmin = user?.role === "ADMIN";
   const params = useSearchParams();
   const get = (k: string) => params.get(k) || "";
-  const [what, setWhat] = useState(get("q"));
-  const [where, setWhere] = useState(get("city"));
+  // One search box: the keywords and the city are shown together, e.g. "cashier in Windsor"
+  const joined = (q: string, city: string) => [q, city && (q ? `in ${city}` : city)].filter(Boolean).join(" ");
+  const [text, setText] = useState(joined(get("q"), get("city")));
   const [data, setData] = useState<SearchResponse | null>(null);
   const [filters, setFilters] = useState<Filters | null>(null);
   const [top, setTop] = useState<TopSearch[]>([]);
@@ -59,8 +60,7 @@ function SearchPage() {
   }, []);
 
   useEffect(() => {
-    setWhat(params.get("q") || "");
-    setWhere(params.get("city") || "");
+    setText(joined(params.get("q") || "", params.get("city") || ""));
     setLoading(true);
     setError(null);
     api<SearchResponse>(`/api/jobs?${qs({ ...current, size: 24 })}`)
@@ -116,7 +116,7 @@ function SearchPage() {
     <>
       <div className="search-top">
         <div className="search-top-inner">
-          <SearchBox what={what} where={where} cities={cities} onWhat={setWhat} onWhere={setWhere} onSubmit={search} />
+          <SearchBox value={text} cities={cities} onChange={setText} onSubmit={search} />
           <div className="pills">
             {pill("company")}
             {pill("jobType")}

@@ -246,3 +246,7 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .feature code { font-size: .8rem; background: #f3f4f6; padding: 0 .25rem; border-radius: 3px; word-break: break-all; }
 .toc { display: flex; flex-wrap: wrap; gap: .4rem; }
 @media (max-width: 700px) { .feature dl { grid-template-columns: 1fr; } .feature dt { margin-top: .4rem; } }
+
+/* Clear (×) button inside the search box */
+.clear-btn { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #eceef1; color: #555; font-size: 1.1rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.clear-btn:hover { background: #dcdfe4; color: #111; }

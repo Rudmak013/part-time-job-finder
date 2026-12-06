@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.jobfinder.dto.UserDtos.AuthResponse;
+import com.jobfinder.dto.UserDtos.ChangePasswordRequest;
+import com.jobfinder.dto.UserDtos.UpdateProfileRequest;
 import com.jobfinder.dto.UserDtos.UserView;
 import com.jobfinder.model.Preferences;
 import com.jobfinder.model.User;
@@ -33,6 +36,17 @@ public class UserController {
     @GetMapping
     public UserView me() {
         return UserView.of(auth.get(CurrentUser.required().id()));
+    }
+
+    /** Change name, email or phone; the response carries a new token. */
+    @PutMapping
+    public AuthResponse updateProfile(@RequestBody UpdateProfileRequest req) {
+        return auth.updateProfile(CurrentUser.required().id(), req);
+    }
+
+    @PutMapping("/password")
+    public AuthResponse changePassword(@RequestBody ChangePasswordRequest req) {
+        return auth.changePassword(CurrentUser.required().id(), req);
     }
 
     @PutMapping("/preferences")

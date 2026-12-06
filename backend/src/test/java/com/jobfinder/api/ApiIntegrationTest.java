@@ -113,6 +113,38 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void profileChangesNameEmailAndPassword() throws Exception {
+        String email = "prof" + System.nanoTime() + "@example.com";
+        String token = register(email);
+        String newEmail = "new" + System.nanoTime() + "@example.com";
+        // Email change needs the current password and a standard domain
+        mvc.perform(put("/api/users/me").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pat New\",\"email\":\"" + newEmail + "\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.currentPassword").exists());
+        mvc.perform(put("/api/users/me").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pat New\",\"email\":\"pat@site.india\",\"currentPassword\":\"Passw0rd!x\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.email").exists());
+        mvc.perform(put("/api/users/me").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pat New\",\"email\":\"" + newEmail + "\",\"currentPassword\":\"Passw0rd!x\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.name").value("Pat New"))
+                .andExpect(jsonPath("$.user.email").value(newEmail)).andExpect(jsonPath("$.token").exists());
+        // Password: wrong current one, weak new one, then a good change; old password stops working
+        mvc.perform(put("/api/users/me/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Wrong1!xx\",\"newPassword\":\"weak\",\"confirmPassword\":\"weak\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.currentPassword").exists())
+                .andExpect(jsonPath("$.fieldErrors.newPassword").exists());
+        mvc.perform(put("/api/users/me/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Passw0rd!x\",\"newPassword\":\"NewPassw0rd!\",\"confirmPassword\":\"NewPassw0rd!\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + newEmail + "\",\"password\":\"Passw0rd!x\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + newEmail + "\",\"password\":\"NewPassw0rd!\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void misspelledSearchGetsDidYouMean() throws Exception {
         mvc.perform(get("/api/jobs").param("q", "cashere"))
                 .andExpect(jsonPath("$.didYouMean").value("cashier"))

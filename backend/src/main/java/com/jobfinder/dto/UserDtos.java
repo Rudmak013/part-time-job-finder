@@ -42,6 +42,13 @@ public final class UserDtos {
     public record AuthResponse(String token, long expiresInSeconds, UserView user) {
     }
 
+    /** Profile page: currentPassword is needed only when the email changes. */
+    public record UpdateProfileRequest(String name, String email, String phone, String currentPassword) {
+    }
+
+    public record ChangePasswordRequest(String currentPassword, String newPassword, String confirmPassword) {
+    }
+
     public record SavedJobView(String jobId, Instant savedAt, JobSummary job) {
     }
 

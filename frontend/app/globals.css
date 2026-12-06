@@ -250,3 +250,10 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 /* Clear (×) button inside the search box */
 .clear-btn { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #eceef1; color: #555; font-size: 1.1rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .clear-btn:hover { background: #dcdfe4; color: #111; }
+
+/* Profile icon and page */
+a.avatar { text-decoration: none; cursor: pointer; }
+a.avatar:hover, a.avatar.on { box-shadow: 0 0 0 3px var(--accent-soft, #dbe4f5); text-decoration: none; }
+.nav-user a.avatar:not(.btn) { color: #fff; }
+.avatar.big { width: 56px; height: 56px; font-size: 1.2rem; }
+.account-head { display: flex; gap: 1rem; align-items: center; }

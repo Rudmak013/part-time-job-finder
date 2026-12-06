@@ -13,6 +13,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.jobfinder.dto.UserDtos.AuthResponse;
+import com.jobfinder.dto.UserDtos.ChangePasswordRequest;
+import com.jobfinder.dto.UserDtos.UpdateProfileRequest;
 import com.jobfinder.dto.UserDtos.LoginRequest;
 import com.jobfinder.dto.UserDtos.RegisterRequest;
 import com.jobfinder.dto.UserDtos.UserView;
@@ -54,23 +56,104 @@ public class AuthService {
     static final String NON_STANDARD_EMAIL =
             "use a standard email address ending in .com, .ca, .org, .net, .edu or a similar common domain";
 
+    /** Same email rules for sign-up and profile changes: regex format, standard domain ending, real mail domain. */
+    private String emailProblem(String raw) {
+        boolean adminEmail = raw != null && adminEmails.contains(raw.trim().toLowerCase(Locale.ROOT));
+        if (!RegexValidators.isEmailFormat(raw)) {
+            return "enter a valid email address, e.g. name@gmail.com";
+        }
+        if (adminEmail) {
+            return null;
+        }
+        if (!RegexValidators.hasStandardDomain(raw)) {
+            return NON_STANDARD_EMAIL;
+        }
+        EmailDomainChecker.Check c = emailDomains.check(raw.trim());
+        if (c.result() == EmailDomainChecker.Result.TYPO) {
+            return "did you mean " + c.suggestion() + "?";
+        }
+        if (c.result() == EmailDomainChecker.Result.NO_MAIL_SERVER) {
+            return "the domain of this address does not exist or cannot receive email";
+        }
+        return null;
+    }
+
+    /**
+     * Profile page: change name, email and phone. Changing the email needs the current password.
+     * Returns a new token, because the token carries the email and role.
+     */
+    public AuthResponse updateProfile(String userId, UpdateProfileRequest req) {
+        User u = get(userId);
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (!RegexValidators.isValidName(req.name())) {
+            errors.put("name", "2-60 letters; spaces, apostrophes, hyphens and periods allowed");
+        }
+        String email = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        boolean emailChanged = !email.equals(u.getEmail());
+        if (emailChanged) {
+            String problem = emailProblem(req.email());
+            if (problem != null) {
+                errors.put("email", problem);
+            } else if (users.existsByEmail(email)) {
+                errors.put("email", "another account already uses this email");
+            }
+            if (req.currentPassword() == null || !encoder.matches(req.currentPassword(), u.getPasswordHash())) {
+                errors.put("currentPassword", "enter your current password to change the email");
+            }
+        }
+        if (req.phone() != null && !req.phone().isBlank() && !RegexValidators.isValidPhone(req.phone())) {
+            errors.put("phone", "use a 10-digit North American number, e.g. 519-253-3000");
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException("Please fix the highlighted fields", errors);
+        }
+        u.setName(req.name().trim());
+        u.setPhone(req.phone() == null || req.phone().isBlank() ? null : req.phone().trim());
+        if (emailChanged) {
+            u.setEmail(email);
+            // The admin role follows ADMIN_EMAILS, so a new address gets the role that address has there
+            u.setRole(adminEmails.contains(email) ? Role.ADMIN : Role.USER);
+        }
+        try {
+            u = users.save(u);
+        } catch (DuplicateKeyException race) {
+            throw new ConflictException("Another account already uses this email");
+        }
+        return new AuthResponse(jwt.issue(u), jwt.lifetimeSeconds(), UserView.of(u));
+    }
+
+    /** Profile page: change the password (current password required; same regex rules as sign-up; BCrypt). */
+    public AuthResponse changePassword(String userId, ChangePasswordRequest req) {
+        User u = get(userId);
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (req.currentPassword() == null || !encoder.matches(req.currentPassword(), u.getPasswordHash())) {
+            errors.put("currentPassword", "the current password is not correct");
+        }
+        List<String> pw = RegexValidators.passwordProblems(req.newPassword());
+        if (!pw.isEmpty()) {
+            errors.put("newPassword", "password needs " + String.join(", ", pw));
+        } else if (req.currentPassword() != null && req.currentPassword().equals(req.newPassword())) {
+            errors.put("newPassword", "the new password must be different from the current one");
+        }
+        if (req.confirmPassword() == null || !req.confirmPassword().equals(req.newPassword())) {
+            errors.put("confirmPassword", "the two passwords do not match");
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException("Please fix the highlighted fields", errors);
+        }
+        u.setPasswordHash(encoder.encode(req.newPassword()));
+        u = users.save(u);
+        return new AuthResponse(jwt.issue(u), jwt.lifetimeSeconds(), UserView.of(u));
+    }
+
     public AuthResponse register(RegisterRequest req) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (!RegexValidators.isValidName(req.name())) {
             errors.put("name", "2-60 letters; spaces, apostrophes, hyphens and periods allowed");
         }
-        boolean adminEmail = req.email() != null && adminEmails.contains(req.email().trim().toLowerCase(Locale.ROOT));
-        if (!RegexValidators.isEmailFormat(req.email())) {
-            errors.put("email", "enter a valid email address, e.g. name@gmail.com");
-        } else if (!adminEmail && !RegexValidators.hasStandardDomain(req.email())) {
-            errors.put("email", NON_STANDARD_EMAIL);
-        } else if (!adminEmail) {
-            EmailDomainChecker.Check c = emailDomains.check(req.email().trim());
-            if (c.result() == EmailDomainChecker.Result.TYPO) {
-                errors.put("email", "did you mean " + c.suggestion() + "?");
-            } else if (c.result() == EmailDomainChecker.Result.NO_MAIL_SERVER) {
-                errors.put("email", "the domain of this address does not exist or cannot receive email");
-            }
+        String emailProblem = emailProblem(req.email());
+        if (emailProblem != null) {
+            errors.put("email", emailProblem);
         }
         List<String> pw = RegexValidators.passwordProblems(req.password());
         if (!pw.isEmpty()) {

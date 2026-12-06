@@ -57,7 +57,7 @@ export default function NavBar() {
           {isAdmin && <Link href="/admin" className="btn ghost small">Admin panel</Link>}
           {user ? (
             <>
-              <span className="avatar" title={user.email}>{initials}</span>
+              <Link href="/account" className={`avatar${path === "/account" ? " on" : ""}`} title={`Profile: ${user.email}`} aria-label="Your profile">{initials}</Link>
               <button className="btn ghost small" onClick={() => { logout(); router.push("/"); }}>Log out</button>
             </>
           ) : (

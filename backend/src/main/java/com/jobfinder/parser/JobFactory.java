@@ -6,12 +6,13 @@ import java.util.Locale;
 
 import com.jobfinder.model.JobPosting;
 import com.jobfinder.regex.PatternFinder;
+import com.jobfinder.text.JobCategories;
 import com.jobfinder.text.LocationNormalizer;
 import com.jobfinder.text.TextNormalizer;
 
 /**
  * Builds a clean JobPosting from raw fields (a CSV row or a crawler record):
- * trims text, normalizes the location, fills a missing job type and the hourly wage using
+ * trims text, normalizes the location, fills a missing category (from the title) and job type and the hourly wage using
  * regex pattern finding, and computes the canonical key used for de-duplication.
  */
 public final class JobFactory {
@@ -27,7 +28,8 @@ public final class JobFactory {
         job.setCompany(clean(company));
         job.setSourcePortal(portalOf(job.getCompany()));
         job.setTitle(clean(title));
-        job.setCategory(orNotSpecified(category));
+        // Category: the site's value when given, otherwise worked out from the title
+        job.setCategory(JobCategories.isMissing(category) ? JobCategories.fromTitle(job.getTitle()) : clean(category));
         job.setLocation(orNotSpecified(location));
         LocationNormalizer.Location loc = LocationNormalizer.normalize(location);
         job.setCity(loc.city());

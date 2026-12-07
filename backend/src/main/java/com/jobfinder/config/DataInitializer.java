@@ -67,6 +67,27 @@ public class DataInitializer implements ApplicationRunner {
         }
     }
 
+    /**
+     * Jobs stored before categories were worked out from titles still say "Not specified".
+     * Give them a category from their title once; jobs that already have one are not touched.
+     */
+    void backfillCategories() {
+        java.util.List<com.jobfinder.model.JobPosting> changed = new java.util.ArrayList<>();
+        for (com.jobfinder.model.JobPosting j : jobs.findAll()) {
+            if (com.jobfinder.text.JobCategories.isMissing(j.getCategory())) {
+                String c = com.jobfinder.text.JobCategories.fromTitle(j.getTitle());
+                if (!com.jobfinder.text.JobCategories.isMissing(c)) {
+                    j.setCategory(c);
+                    changed.add(j);
+                }
+            }
+        }
+        if (!changed.isEmpty()) {
+            jobs.saveAll(changed);
+            log.info("Gave {} stored jobs a category from their title", changed.size());
+        }
+    }
+
     /** False until the dataset is imported and indexed; /api/health answers 503 until then. */
     private static volatile boolean ready = false;
 
@@ -82,6 +103,7 @@ public class DataInitializer implements ApplicationRunner {
                     r.updated(), r.rejected());
         }
         importFreshCrawls();
+        backfillCategories();
         searchFrequency.loadFromDatabase();
         JobIndexService.Snapshot s = indexService.rebuild();
         log.info("Search structures ready: {} jobs, {} indexed words, built in {} ms", s.jobs.size(),

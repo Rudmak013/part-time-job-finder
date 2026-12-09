@@ -257,3 +257,9 @@ a.avatar:hover, a.avatar.on { box-shadow: 0 0 0 3px var(--accent-soft, #dbe4f5);
 .nav-user a.avatar:not(.btn) { color: #fff; }
 .avatar.big { width: 56px; height: 56px; font-size: 1.2rem; }
 .account-head { display: flex; gap: 1rem; align-items: center; }
+
+/* "Server is waking up" notice (free hosting sleeps when idle) */
+.wake-notice { max-width: 1240px; margin: .8rem auto 0; padding: .7rem 1rem; display: flex; gap: .6rem; align-items: center; background: #eef4ff; border: 1px solid #c9dafb; color: #1e3a6e; border-radius: 10px; font-size: .92rem; }
+.spinner { width: 16px; height: 16px; border: 2px solid #c9dafb; border-top-color: #2557a7; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 900px) { .wake-notice { margin: .6rem 16px 0; } }

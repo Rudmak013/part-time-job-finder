@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import NavBar from "@/components/NavBar";
+import WakeNotice from "@/components/WakeNotice";
 
 export const metadata: Metadata = {
   title: "Part-Time Job Finder",
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           <NavBar />
+          <WakeNotice />
           <main className="container">{children}</main>
         </AuthProvider>
       </body>

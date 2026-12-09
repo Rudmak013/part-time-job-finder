@@ -31,7 +31,30 @@ export function setToken(token: string | null) {
   }
 }
 
+/**
+ * The back end runs on Render's free plan, which sleeps after 15 minutes without visitors and needs
+ * 30-60 seconds to wake up. When a request takes longer than 3 seconds, a "ptjf-slow" event tells the
+ * page to show a short "starting up" notice instead of a bare "Loading…".
+ */
+let slowPending = 0;
+function slowSignal(on: boolean) {
+  if (typeof window === "undefined") return;
+  slowPending = Math.max(0, slowPending + (on ? 1 : -1));
+  window.dispatchEvent(new CustomEvent("ptjf-slow", { detail: slowPending > 0 }));
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  let slow = false;
+  const slowTimer = typeof window === "undefined" ? null : setTimeout(() => { slow = true; slowSignal(true); }, 3000);
+  try {
+    return await request<T>(path, options);
+  } finally {
+    if (slowTimer) clearTimeout(slowTimer);
+    if (slow) slowSignal(false);
+  }
+}
+
+async function request<T>(path: string, options: RequestInit): Promise<T> {
   const headers = new Headers(options.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
